@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="mdi/css/materialdesignicons.min.css">
+<style>
+body{margin:0;height:100vh;display:flex;overflow:hidden;color:#eee;font-family:Roboto,sans-serif;background:#090d30}
+#side{width:240px;padding:10px 5px;box-sizing:border-box;text-align:center}
+.cam{width:100%;border-radius:16px;margin-bottom:16px;display:block;min-height:120px;background:#222;object-fit:cover}
+#clock{font-size:50px;font-weight:400;letter-spacing:-2px;color:#b5b3b3;line-height:0.9}
+.clockbox{background:rgba(43,43,43,.8);border-radius:16px;padding:10px 6px;margin-bottom:8px}
+#date{font-size:15px;color:#ccc;opacity:.8;margin:4px 0 0}
+.sens{font-size:15px;color:#ccc;opacity:.8;margin:5px 0 2px}
+.windwrap{position:relative;margin-bottom:5px}
+.windwrap .spark{margin:0}
+#compass{position:absolute;top:4px;left:4px;width:40px;height:40px}
+.spark{width:100%;height:77px;display:block;margin:0 0 5px;background:#464646;border-radius:10px}
+#main{flex:1;overflow-y:auto;padding:10px;box-sizing:border-box}
+#nav{display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.chip{background:rgba(0,0,0,.8);box-shadow:inset 2px 2px 5px rgba(0,0,0,.5),inset -1px -1px 3px rgba(255,255,255,.1);border:none;border-radius:50px;padding:10px 19px;margin:4px 8px;color:rgba(255,255,255,.5);font-size:16px;letter-spacing:3px;text-transform:uppercase;font-weight:300}
+.chip.active{background:#1976d2;color:#fff;font-weight:500}
+.page{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.page.active{display:grid}
+.wide{grid-column:1 / -1}
+.col{display:flex;flex-direction:column;gap:8px}
+.cat{font-size:16px;font-weight:700;letter-spacing:4px;color:#9e9e9e;text-transform:uppercase;text-align:center;padding:6px 0 8px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:4px}
+.tile,.tstat{background:rgba(30,32,36,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px;border:1px solid rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(0,0,0,.4);box-shadow:0 10px 20px -5px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.3);color:#b5b3b3;font-family:inherit;font-size:20px;padding:14px;min-height:60px;width:100%;box-sizing:border-box;text-align:center;transition:all .2s ease-in-out}
+.tile{border:1px solid rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(0,0,0,.4)}
+.tile:active{transform:scale(.98)}
+.tile.y{background:rgba(200,150,30,.8);color:#fff3c4}
+.tile.g{background:rgba(46,125,50,.8);color:#e8f5e9}
+.tile.r{background:rgba(183,28,28,.8);color:#ffebee}
+.tile.b{background:#0307ff;color:#fff}
+.tile.wgif{color:#fff;text-shadow:0 0 4px #000}
+@keyframes flicker{0%,100%{background-position:50% 0%}50%{background-position:50% 100%}}
+.tile.flame{color:#fff8e1;text-shadow:0 0 4px #000}
+.tile{position:relative}
+.tile i{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:22px}
+.shade{position:relative}
+.shade > i{position:absolute;left:12px;top:12px;font-size:20px;color:#b5b3b3}
+.tile.k{background:rgba(85,85,85,.8)}
+.shade{background:rgba(30,32,36,.8);border-radius:16px;border:1px solid rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(0,0,0,.4);box-shadow:0 10px 20px -5px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.3);padding:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px}
+.shade-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.fanrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.dirrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+.dirrow .spos.active{background:#1e88e5;color:#fff}
+.shade.fan-on{background:rgba(200,150,30,.8);color:#fff3c4}
+.shade.light-on{background:rgba(200,150,30,.8);color:#fff3c4}
+.shade[data-entity="cover.workshop_shades"] .tname,.shade[data-entity="cover.workshop_shades"] .spos,.shade[data-fan] .tname,.shade[data-fan] .spos,.shade[data-light] .tname,.shade[data-light] .spos{color:#b5b3b3}
+.heatercard{background:rgba(30,32,36,.8);border-radius:16px;border:1px solid rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(0,0,0,.4);box-shadow:0 10px 20px -5px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column}
+.heat-btn{width:100%;border:none;border-radius:0;box-shadow:none;margin:0;min-height:80px}
+.heatfoot{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:14px;color:#ccc;background:rgba(0,0,0,.2)}
+.imogene{align-items:stretch;gap:0}
+.wcard{align-items:stretch;gap:8px}
+.soiltemp .irow{text-align:left}
+.soiltemp .irow > span:last-child{text-align:right}
+.hourly{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:12px;color:#ddd}
+.hr span{display:block}
+.hr .ico{font-size:18px;line-height:1.3}
+.daily{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#ddd}
+.drow{display:grid;grid-template-columns:48px 26px 40px 1fr 40px;align-items:center;gap:6px}
+.dname{color:#b5b3b3}
+.dlo,.dhi{text-align:right}
+.dbar{position:relative;height:8px;border-radius:8px;background:rgba(255,255,255,.1)}
+.dfill{position:absolute;top:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#4db6ac,#c5e1a5)}
+.bedgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile.bed{font-size:15px;padding:10px 6px;min-height:0}
+.gaugegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gauge{padding:6px 8px;align-items:center;gap:0;margin:0}
+.gauge .tname{font-size:12px;letter-spacing:2px}
+.gsvg{width:100%;height:auto;display:block}
+.tankrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.tankcard{align-items:stretch;gap:4px}
+.tank{width:100%;height:auto;display:block}
+.irow{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:#b5b3b3;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.irow:last-child{border-bottom:none}
+.amprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.spos.amp.active{background:#2e7d32;color:#fff}
+.spos{font-size:15px;padding:10px 2px;border:none;border-radius:50px;background:rgba(255,255,255,.1);color:#ccc}
+.spos.active{background:#1e88e5;color:#fff}
+body.bg-garden{background:#09300c}
+body.bg-navy{background:#090d30}
+body.bg-cams{background:#242324}
+body.bg-workshop{background:#280930}
+
+body.cams-full #side{display:none}
+body.cams-full{flex-direction:column}
+body.cams-full #main{flex:none;display:block;padding:4px 10px 4px 250px;box-sizing:border-box}
+#cams{display:none}
+body.cams-full #cams{display:grid;flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr);gap:8px;padding:6px 10px;box-sizing:border-box}
+.camcol{display:flex;flex-direction:column;gap:8px;min-height:0}
+.camcol .camimg{flex:1 1 0;height:auto;min-height:0}
+body.cams-full #nav{flex:0 0 auto;align-self:stretch;align-content:center;margin:0 0 4px;padding:0}
+body.cams-full .chip{margin:2px 6px;padding:7px 16px}
+.camrow{display:grid;gap:8px;min-height:0;overflow:hidden}
+#camMain{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+#camWide{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+.camimg{width:100%;height:100%;min-height:0;object-fit:contain;border-radius:12px;background:#222;display:block}
+.tstat{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tstat.m-heat{background:rgba(198,40,40,.8)}
+.tstat.m-cool{background:rgba(30,136,229,.8)}
+.tstat.m-auto{background:rgba(142,36,170,.8)}
+.tstat.m-off{background:rgba(97,97,97,.8)}
+.tname{font-size:16px;letter-spacing:4px;text-transform:uppercase;font-weight:300;color:#9e9e9e}
+.trow{display:flex;align-items:center;justify-content:center;gap:24px;width:100%}
+.step{font-size:28px;width:67px;height:56px;color:#eee;background:rgba(255,255,255,.1);border:none;border-radius:16px}
+.tinfo{font-size:18px;line-height:1.4}
+.modes{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;gap:6px;justify-content:center}
+.mode{font-size:15px;padding:8px 16px;border:none;border-radius:50px;background:rgba(255,255,255,.1);color:#ccc;min-width:110px}
+.mode.active{color:#fff}
+.mode.active.heat{background:#c62828}
+.mode.active.cool{background:#1e88e5}
+.mode.active.auto{background:#8e24aa}
+.mode.active.off{background:#616161}
+@keyframes pulse{0%,100%{box-shadow:0 0 4px 1px rgba(255,255,255,.4)}50%{box-shadow:0 0 16px 6px rgba(255,255,255,.9)}}
+.busy{animation:pulse 1.2s ease-in-out infinite}
+.camwrap{position:relative;width:100%;border-radius:16px;overflow:hidden;margin-bottom:8px}
+.camhit{position:absolute;top:0;left:0;right:0;bottom:0;cursor:pointer}
+#live{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:none;align-items:center;justify-content:center;z-index:50}
+#live.open{display:flex}
+#liveimg{max-width:100%;max-height:100%;object-fit:contain}
+#confirm{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}
+#confirm.open{display:flex}
+#qbox{background:#222;padding:30px;border-radius:14px;text-align:center;max-width:600px}
+#qtext{font-size:26px;margin-bottom:24px}
+#qbox button{font-size:24px;padding:16px 30px;margin:10px;color:#eee;border:none;border-radius:10px}
+</style>
+</head><body>
+
+<div id="side">
+  <div class="clockbox">
+    <div id="clock"></div>
+    <div id="date"></div>
+  </div>
+  <div class="camwrap" style="aspect-ratio:729/1161">
+    <iframe data-scrypted=":8090/" style="width:100%;height:100%;border:0" allowfullscreen></iframe>
+    <div class="camhit" id="camhit"></div>
+  </div>
+  <div class="sens"><span data-sensor="sensor.acurite_5n1_a_3045_temperature">--</span> Outside</div>
+  <svg class="spark" data-graph="sensor.acurite_5n1_a_3045_temperature" viewBox="0 0 220 70" preserveAspectRatio="none"></svg>
+  <div class="sens"><span data-sensor="sensor.acurite_5n1_a_3045_wind_speed">--</span> Wind</div>
+  <div class="windwrap">
+    <svg class="spark" data-graph="sensor.acurite_5n1_a_3045_wind_speed" viewBox="0 0 220 70" preserveAspectRatio="none"></svg>
+    <div id="compass">
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <circle cx="20" cy="20" r="18" fill="rgba(0,0,0,.5)" stroke="#ccc" stroke-width="1"/>
+        <g transform="rotate(-322 20 20)">
+          <text x="20" y="10" font-size="7" fill="#ccc" text-anchor="middle">N</text>
+          <g id="carrow" transform="rotate(0 20 20)">
+            <polygon points="20,6 25,26 20,22 15,26" fill="#ffeb3b"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="sens">Rain per hour (48 hr)</div>
+  <svg class="spark" data-graph="sensor.acurite_5n1_a_3045_rain_total" viewBox="0 0 220 70" preserveAspectRatio="none"></svg>
+</div>
+
+<div id="main">
+  <div id="nav">
+    <button class="chip" data-page="p6">Outside</button>
+    <button class="chip" data-page="p3">Garden</button>
+    <button class="chip active" data-page="p1">1st Floor</button>
+    <button class="chip" data-page="p2">2nd Floor</button>
+    <button class="chip" data-page="p4">Workshop</button>
+    <button class="chip" data-page="p5">Cameras</button>
+  </div>
+
+  <div id="p1" class="page active">
+    <div class="tstat wide" data-card="climate.downstairs_thermostat">
+      <div class="tname">Downstairs Thermostat</div>
+      <div class="trow">
+        <button class="step" data-climate="climate.downstairs_thermostat" data-delta="-1">&minus;</button>
+        <div class="tinfo"><span class="tcur" data-climate="climate.downstairs_thermostat">--</span><br><span class="ttgt" data-climate="climate.downstairs_thermostat">--</span></div>
+        <button class="step" data-climate="climate.downstairs_thermostat" data-delta="1">+</button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Outside</div>
+      <button class="tile" data-entity="lock.garage_entry_door_deadbolt">Garage Deadbolt</button>
+      <button class="tile" data-entity="lock.master_bedroom_deadbolt">Bedroom Deadbolt</button>
+      <button class="tile" data-entity="cover.main_house_drivers_left">Garage Door Left</button>
+      <button class="tile" data-entity="cover.main_house_drivers_right">Garage Door Right</button>
+      <div class="tankrow">
+        <div class="shade tankcard">
+          <div class="tname">Propane</div>
+          <svg class="tank" data-tank="sensor.pro_check_b048_tank_level_last_known" viewBox="0 0 220 230"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Kitchen</div>
+      <div class="shade" data-entity="cover.kitchen_sink_shade">
+        <div class="tname">Kitchen Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <div class="shade" data-entity="cover.coffee_nook_shade">
+        <div class="tname">Coffee Nook Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="switch.kitchen_under_cabinet">Under Cabinet</button>
+      <button class="tile" data-entity="light.kitchen_ceiling_lights">Ceiling Lights</button>
+      <button class="tile" data-entity="light.kitchen_island_pendants">Island Lights</button>
+      <button class="tile" data-entity="light.roo_lamp_2">Roo Lamp</button>
+    </div>
+    <div class="col">
+      <div class="cat">Living Area</div>
+      <div class="shade" data-entity="cover.dining_area_shade">
+        <div class="tname">Dining Room Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="light.dining_room_main_lights">Dining Room Lights</button>
+      <button class="tile" data-entity="switch.dining_area_floor_lamp">Dining Torch Lamp</button>
+      <button class="tile" data-entity="light.front_door_entry_light">Front Door Light</button>
+      <button class="tile" data-entity="switch.fireplace_switch">Fireplace</button>
+      <div class="shade" data-fan="fan.living_room_ceiling_fan">
+        <div class="tname">Ceiling Fan <span class="fanval">--</span></div>
+        <div class="fanrow">
+          <button class="spos" data-act="off">Off</button>
+          <button class="spos" data-act="down">↓</button>
+          <button class="spos" data-act="up">↑</button>
+        </div>
+        <div class="dirrow">
+          <button class="spos" data-dir="forward">Forward</button>
+          <button class="spos" data-dir="reverse">Reverse</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p2" class="page">
+    <div class="tstat wide" data-card="climate.upstairs_thermostat">
+      <div class="tname">Upstairs Thermostat</div>
+      <div class="trow">
+        <button class="step" data-climate="climate.upstairs_thermostat" data-delta="-1">&minus;</button>
+        <div class="tinfo"><span class="tcur" data-climate="climate.upstairs_thermostat">--</span><br><span class="ttgt" data-climate="climate.upstairs_thermostat">--</span></div>
+        <button class="step" data-climate="climate.upstairs_thermostat" data-delta="1">+</button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Guest Bedroom</div>
+      <div class="shade" data-entity="cover.guest_bedroom_shade">
+        <div class="tname">Guest Bedroom Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="light.geust_room_ceiling_fan_light">Guest Ceiling Fan Light</button>
+      <button class="tile" data-entity="fan.guest_room_ceiling_fan">Guest Ceiling Fan</button>
+      <button class="tile" data-entity="light.guest_bathroom_vanity_lights">Guest Bathroom Light</button>
+      <button class="tile" data-entity="fan.guest_bathroom_exhaust_fan">Guest Exhaust Fan</button>
+    </div>
+    <div class="col">
+      <div class="cat">Office</div>
+      <div class="shade" data-entity="cover.office_shade">
+        <div class="tname">Office Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="light.office_lights">Office Lights</button>
+      <button class="tile" data-entity="fan.ceiling_fan">Office Ceiling Fan</button>
+      <button class="tile" data-entity="light.office_office_closet_light">Closet Light</button>
+      <button class="tile" data-entity="light.office_bathroom_vanity_lights">Office Bathroom Lights</button>
+      <button class="tile" data-entity="switch.office_bathroom_exhaust_fan">Office Bathroom Exhaust Fan</button>
+      <button class="tile" data-entity="switch.outdoor_smart_plug">Desk Heat<span data-sensor="sensor.outdoor_smart_plug_electric_consumption_w" data-round="0" style="position:absolute;right:10px;bottom:6px;font-size:14px;color:#ff5252">--</span></button>
+    </div>
+    <div class="col">
+      <div class="cat">Rec Room</div>
+      <div class="shade" data-entity="cover.rec_room_shade">
+        <div class="tname">Rec Room Shade</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="light.rec_room_lights">Fan Light</button>
+      <div class="shade" data-fan="fan.rec_room_ceiling_fan">
+        <div class="tname">Ceiling Fan <span class="fanval">--</span></div>
+        <div class="fanrow">
+          <button class="spos" data-act="off">Off</button>
+          <button class="spos" data-act="down">↓</button>
+          <button class="spos" data-act="up">↑</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="light.rec_room_curtain_light">Curtain Light</button>
+    </div>
+  </div>
+
+  <div id="p3" class="page">
+    <div class="col">
+      <div class="cat">Soil Monitor</div>
+      <div class="gaugegrid">
+        <div class="shade gauge"><div class="tname">Bed 1</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_1" viewBox="0 0 120 80"></svg></div>
+        <div class="shade gauge"><div class="tname">Bed 2</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_2" viewBox="0 0 120 80"></svg></div>
+        <div class="shade gauge"><div class="tname">Bed 3</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_3" viewBox="0 0 120 80"></svg></div>
+        <div class="shade gauge"><div class="tname">Bed 4</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_4" viewBox="0 0 120 80"></svg></div>
+        <div class="shade gauge"><div class="tname">Bed 5</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_5" viewBox="0 0 120 80"></svg></div>
+        <div class="shade gauge"><div class="tname">Bed 7</div><svg class="gsvg" data-gauge="sensor.ecowitt_garden_bed_7" viewBox="0 0 120 80"></svg></div>
+      </div>
+      <div class="shade soiltemp">
+        <div class="irow"><span class="tname">Soil Temp.</span><span data-sensor="sensor.rec_room_ecowitt_garden_soil_temperature_7">--</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Watering</div>
+      <button class="tile" data-entity="valve.garden_bed_valve_main">Main Valve</button>
+      <div class="bedgrid">
+        <button class="tile bed" data-entity="valve.garden_bed_valve_1">Bed 1</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_2">Bed 2</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_3">Bed 3</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_4">Bed 4</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_5">Bed 5</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_6">Bed 6</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_7">Bed 7</button>
+        <button class="tile bed" data-entity="valve.garden_bed_valve_8">Bed 8</button>
+        <button class="tile bed" data-entity="valve.garden_garden_bed_valve_9">Bed 9</button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Weather</div>
+      <div class="shade wcard">
+        <div class="irow"><span class="tname">Now</span><span data-weather="current">--</span></div>
+        <div class="hourly" id="hourly"></div>
+        <div class="daily" id="daily"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p6" class="page">
+    <div class="col">
+      <div class="cat">Garage</div>
+      <button class="tile" data-entity="cover.main_house_drivers_left">Garage Door Left</button>
+      <button class="tile" data-entity="cover.main_house_drivers_right">Garage Door Right</button>
+      <button class="tile" data-entity="light.garage_main_lights">Garage Lights</button>
+      <button class="tile" data-entity="switch.seedlight_lights_switch_4">Seedling Lights</button>
+      <button class="tile" data-entity="switch.seedlight_lights_switch_1">Seedling Heat</button>
+      <div class="shade" data-entity="cover.garage_shades">
+        <div class="tname">Garage Shades</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <div class="shade imogene">
+        <div class="irow"><span>Temperature</span><span data-sensor="sensor.garage_multisensor_air_temperature">--</span></div>
+        <div class="irow"><span>Humidity</span><span data-sensor="sensor.garage_multisensor_humidity">--</span></div>
+        <div class="irow"><span>Lux</span><span data-sensor="sensor.garage_multisensor_illuminance">--</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Front Porch</div>
+      <button class="tile" data-entity="switch.landscape_lights">Landscape Lights</button>
+      <button class="tile" data-entity="light.outside_front_porch_ceiling_lights">Front Porch Lights</button>
+      <button class="tile" data-entity="light.outside_front_door_pendant_light">Front Door Pendant Light</button>
+      <button class="tile" data-entity="switch.outside_christmas_lights">Christmas Lights</button>
+      <button class="tile" data-entity="valve.front_hose_water_valve">Front Hose Water Valve</button>
+    </div>
+    <div class="col">
+      <div class="cat">Back Porch</div>
+      <button class="tile" data-entity="light.exterior_back_porch_lights">Back Porch Lights</button>
+      <button class="tile" data-entity="fan.exterior_back_porch_ceiling_fan">Back Porch Ceiling Fan</button>
+      <button class="tile" data-entity="light.exterior_back_porch_ceiling_fan_light">Ceiling Fan Light</button>
+      <button class="tile" data-entity="light.exterior_back_porch_floodlight">Back Yard Floodlights</button>
+    </div>
+  </div>
+
+  <div id="p4" class="page">
+    <div class="col">
+      <div class="cat">Workshop</div>
+      <button class="tile" data-entity="lock.workshop_entry_door">Workshop Deadbolt</button>
+      <button class="tile" data-entity="cover.konnected_68ee60_garage_door">Workshop Drivers Left</button>
+      <button class="tile" data-entity="cover.konnected_6926e8_garage_door">Workshop Drivers Right</button>
+      <div class="shade" data-entity="cover.workshop_shades">
+        <div class="tname">Workshop Shades</div>
+        <div class="shade-row">
+          <button class="spos" data-shade="0">Closed</button>
+          <button class="spos" data-shade="25">25%</button>
+          <button class="spos" data-shade="50">50%</button>
+          <button class="spos" data-shade="100">Open</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="switch.workshop_inside_lights">Workshop Inside Lights</button>
+      <div class="shade" data-fan="fan.workshop_ceiling_fan">
+        <div class="tname">Workshop Ceiling Fan <span class="fanval">--</span></div>
+        <div class="fanrow">
+          <button class="spos" data-act="off">Off</button>
+          <button class="spos" data-act="down">↓</button>
+          <button class="spos" data-act="up">↑</button>
+        </div>
+      </div>
+      <button class="tile" data-entity="input_boolean.workshop_ac_override">Workshop A/C Override</button>
+      <div class="shade" data-wallbox="number.workshop_wallbox_maximum_charging_current">
+        <div class="tname">Max Charge (A)</div>
+        <div class="amprow">
+          <button class="spos amp" data-amp="16">16</button>
+          <button class="spos amp" data-amp="24">24</button>
+          <button class="spos amp" data-amp="48">48</button>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Radio Room</div>
+      <div class="shade" data-light="light.radio_room_lights">
+        <div class="tname">Radio Room Lights</div>
+        <div class="shade-row">
+          <button class="spos" data-light-pct="0">Off</button>
+          <button class="spos" data-light-pct="25">25%</button>
+          <button class="spos" data-light-pct="50">50%</button>
+          <button class="spos" data-light-pct="100">100%</button>
+        </div>
+      </div>
+      <div class="shade" data-fan="fan.radio_room_ceiling_fan">
+        <div class="tname">Radio Rm. Ceil. Fan <span class="fanval">--</span></div>
+        <div class="fanrow">
+          <button class="spos" data-act="off">Off</button>
+          <button class="spos" data-act="down">↓</button>
+          <button class="spos" data-act="up">↑</button>
+        </div>
+      </div>
+      <div class="heatercard">
+        <button class="tile heat-btn" data-entity="switch.radio_room_heater_switch">Radio Room Heater</button>
+        <div class="heatfoot">
+          <span data-sensor="sensor.radio_room_heater_switch_electric_consumption_w">--</span>
+          <span data-sensor="sensor.radio_room_heater_switch_electric_consumption_kwh">--</span>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cat">Imogene</div>
+      <div class="shade imogene">
+        <div class="irow"><span>Voltage</span><span data-sensor="sensor.smartshunt_hq2508aec3t_voltage">--</span></div>
+        <div class="irow"><span>Current</span><span data-sensor="sensor.smartshunt_hq2508aec3t_current">--</span></div>
+        <div class="irow"><span>Power</span><span data-sensor="sensor.smartshunt_hq2508aec3t_power">--</span></div>
+        <div class="irow"><span>Battery</span><span data-sensor="sensor.smartshunt_hq2508aec3t_battery">--</span></div>
+        <svg class="spark" data-graph="sensor.smartshunt_hq2508aec3t_battery" data-marks viewBox="0 0 220 70" preserveAspectRatio="none"></svg>
+        <div class="irow"><span>Time Remaining</span><span data-sensor="sensor.smartshunt_hq2508aec3t_time_remaining">--</span></div>
+        <div class="irow"><span>Consumed Ah</span><span data-sensor="sensor.smartshunt_hq2508aec3t_consumed_ah">--</span></div>
+        <div class="irow"><span>Consumed Energy</span><span data-sensor="sensor.smartshunt_hq2508aec3t_consumed_energy">--</span></div>
+        <div class="irow"><span>Alarm Reason</span><span data-sensor="sensor.smartshunt_hq2508aec3t_alarm_reason">--</span></div>
+        <div class="irow"><span>Aux Input Mode</span><span data-sensor="sensor.smartshunt_hq2508aec3t_auxilliary_input_mode">--</span></div>
+        <div class="irow"><span>Signal Strength</span><span data-sensor="sensor.smartshunt_hq2508aec3t_signal_strength">--</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="cams">
+  <iframe class="camimg" data-scrypted=":8089/" style="border:0" allowfullscreen></iframe>
+</div>
+
+<div id="live">
+  <img id="liveimg" alt="">
+</div>
+
+<div id="confirm">
+  <div id="qbox">
+    <div id="qtext"></div>
+    <button id="yes" style="background:#c62828">Yes</button>
+    <button id="no" style="background:#555">No</button>
+  </div>
+</div>
+
+<script src="panel-config.js"></script>
+<script>
+var HA_HOST = "192.168.20.100:8123";
+var HA = "ws://" + HA_HOST + "/api/websocket";
+var HTTP = "http://" + HA_HOST;
+var SCRYPTED_HOST = "192.168.20.90";
+document.querySelectorAll("iframe[data-scrypted]").forEach(function(f){
+  f.src = "http://" + SCRYPTED_HOST + f.getAttribute("data-scrypted");
+});
+(function(){
+  var bg = function(file){ return "url('" + HTTP + "/local/" + file + "') center / cover no-repeat"; };
+  var css = "body{background:#090d30 " + bg("images/background.png") + " fixed}" +
+    "body.bg-trees{background:#090d30 " + bg("Trees.jpg") + " fixed}" +
+    ".tile.wgif{background:linear-gradient(rgba(3,7,255,.35),rgba(3,7,255,.35)), " + bg("WateringGarden.gif") + "}" +
+    ".tile.flame{background:linear-gradient(rgba(90,0,0,.45),rgba(90,0,0,.45)), " + bg("lowfr-fireplace.gif") + "}";
+  var st = document.createElement("style");
+  st.textContent = css;
+  document.head.appendChild(st);
+})();
+var TOKEN = "PASTE_YOUR_TOKEN_HERE";
+var CAM = "camera.front_yard_front_doorbell";
+var CAM2 = "camera.garage_outside_garage";
+var MODE_LABELS = {off:"Off", heat:"Heat", cool:"Cool", heat_cool:"Auto", auto:"Auto"};
+var MODE_ORDER = ["heat","cool","heat_cool","auto","off"];
+var ws, id = 1, states = {}, pending = null;
+
+function send(m){ m.id = id++; ws.send(JSON.stringify(m)); }
+
+function classFor(e){
+  var d = e.entity_id.split(".")[0], s = e.state;
+  if (d === "lock") return s === "locked" ? "g" : s === "unlocked" ? "r" : "k";
+  if (d === "cover") return s === "closed" ? "g" : s === "open" ? "r" : "k";
+  if (e.entity_id === "switch.fireplace_switch") return s === "on" ? "r flame" : "";
+  if (d === "binary_sensor") return s === "on" ? "y" : "";
+  if (d === "valve") return s === "open" ? "b wgif" : "k";
+  return s === "on" ? "y" : "";
+}
+
+function renderModes(e){
+  var box = document.querySelector('.modes[data-modes="'+e.entity_id+'"]');
+  if (!box) return;
+  var modes = ((e.attributes && e.attributes.hvac_modes) || []).slice().sort(function(a, b){
+    return MODE_ORDER.indexOf(a) - MODE_ORDER.indexOf(b);
+  });
+  box.innerHTML = "";
+  modes.forEach(function(m){
+    var b = document.createElement("button");
+    var key = m === "heat_cool" ? "auto" : m;
+    b.className = "mode" + (m === e.state ? " active " + key : "");
+    b.textContent = MODE_LABELS[m] || m;
+    b.onclick = function(){
+      send({type:"call_service", domain:"climate", service:"set_hvac_mode",
+            target:{entity_id:e.entity_id}, service_data:{hvac_mode:m}});
+    };
+    box.appendChild(b);
+  });
+}
+
+function renderClimate(e){
+  var a = e.attributes || {};
+  var cur = document.querySelector('.tcur[data-climate="'+e.entity_id+'"]');
+  var tgt = document.querySelector('.ttgt[data-climate="'+e.entity_id+'"]');
+  if (cur) cur.textContent = "Now " + (a.current_temperature != null ? a.current_temperature : "--") + "°";
+  if (tgt) tgt.textContent = "Set " + (a.temperature != null ? a.temperature : "--") + "° (" + e.state + ")";
+  var card = document.querySelector('.tstat[data-card="'+e.entity_id+'"]');
+  if (card) {
+    card.classList.remove("m-heat", "m-cool", "m-auto", "m-off", "heating");
+    var mk = e.state === "heat_cool" ? "auto" : e.state;
+    if (["heat","cool","auto","off"].indexOf(mk) >= 0) card.classList.add("m-" + mk);
+  }
+  renderModes(e);
+  updateFireplace();
+}
+
+function renderSensor(e){
+  var a = e.attributes || {};
+  var unit = a.unit_of_measurement ? " " + a.unit_of_measurement : "";
+  document.querySelectorAll('[data-sensor="'+e.entity_id+'"]').forEach(function(el){
+    var v = parseFloat(e.state);
+    var digits = el.getAttribute("data-round") === "0" ? 0 : 1;
+    el.textContent = (isNaN(v) ? e.state : v.toFixed(digits)) + unit;
+  });
+}
+
+function renderShade(e){
+  document.querySelectorAll('.shade[data-entity="'+e.entity_id+'"]').forEach(setIcon);
+  var pos = (e.attributes || {}).current_position;
+  document.querySelectorAll('.shade[data-entity="'+e.entity_id+'"] .spos').forEach(function(b){
+    b.classList.toggle("active", pos != null && Number(b.getAttribute("data-shade")) === Number(pos));
+  });
+}
+
+var RAIN = "sensor.acurite_5n1_a_3045_rain_total";
+var HIST = {"sensor.acurite_5n1_a_3045_temperature": [], "sensor.acurite_5n1_a_3045_wind_speed": [], "sensor.smartshunt_hq2508aec3t_battery": [], "sensor.acurite_5n1_a_3045_rain_total": []};
+var HOURS = {"sensor.smartshunt_hq2508aec3t_battery": 48, "sensor.acurite_5n1_a_3045_rain_total": 48};
+var histIds = {};
+
+function loadHistory(){
+  if (!ws || ws.readyState !== 1) return;
+  var end = new Date();
+  Object.keys(HIST).forEach(function(eid){
+    var start = new Date(end.getTime() - (HOURS[eid] || 12) * 3600 * 1000);
+    histIds[id] = eid;
+    send({type:"history/history_during_period", start_time:start.toISOString(), end_time:end.toISOString(),
+          entity_ids:[eid], minimal_response:true, no_attributes:true, significant_changes_only:false});
+  });
+}
+
+var WIND = "sensor.acurite_5n1_a_3045_wind_speed";
+var DIR = "sensor.acurite_5n1_a_3045_wind_direction";
+function renderCompass(e){
+  var deg = parseFloat(e.state);
+  var arrow = document.getElementById("carrow");
+  if (!isNaN(deg) && arrow) arrow.setAttribute("transform", "rotate(" + deg + " 20 20)");
+}
+function peakBuckets(tMin, now){
+  var out = [], span = 15 * 60000, n = Math.ceil((now - tMin) / span);
+  for (var k = 0; k < n; k++) {
+    var a = tMin + k * span, b = a + span, m = null;
+    HIST[WIND].forEach(function(p){ if (p.t >= a && p.t < b && (m === null || p.v > m)) m = p.v; });
+    if (m !== null) out.push({a: a, b: b, v: m});
+  }
+  return out;
+}
+function smooth(pts, n){
+  var out = [], half = Math.floor(n / 2);
+  for (var i = 0; i < pts.length; i++) {
+    var a = Math.max(0, i - half), b = Math.min(pts.length - 1, i + half), s = 0;
+    for (var j = a; j <= b; j++) s += pts[j].v;
+    out.push({t: pts[i].t, v: s / (b - a + 1)});
+  }
+  return out;
+}
+
+function drawRain(eid){
+  var svg = document.querySelector('svg[data-graph="'+eid+'"]');
+  var pts = HIST[eid];
+  if (!svg || pts.length < 2) return;
+  var now = Date.now(), start = now - 48 * 3600 * 1000, W = 220, H = 77, PAD = 14, N = 48;
+  var buckets = [];
+  for (var k = 0; k < N; k++) buckets.push(0);
+  for (var i = 1; i < pts.length; i++) {
+    var d = pts[i].v - pts[i - 1].v;
+    if (d <= 0 || d > 5) continue;
+    var b = Math.floor((pts[i].t - start) / 3600000);
+    if (b >= 0 && b < N) buckets[b] += d;
+  }
+  var max = Math.max.apply(null, buckets), total = buckets.reduce(function(a, b){ return a + b; }, 0);
+  var scale = max > 0 ? max : 1, bw = W / N, bars = "";
+  buckets.forEach(function(v, j){
+    var h = v / scale * (H - 2 * PAD);
+    bars += '<rect x="' + (j * bw + 0.5).toFixed(1) + '" y="' + (H - PAD - h).toFixed(1) + '" width="' + (bw - 1).toFixed(1) +
+      '" height="' + h.toFixed(1) + '" fill="#42a5f5"/>';
+  });
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.innerHTML = '<line x1="0" y1="' + (H - PAD / 2) + '" x2="' + W + '" y2="' + (H - PAD / 2) + '" stroke="#4caf50" stroke-width="1"/>' + bars +
+    '<text x="6" y="12" font-size="11" fill="#fff">High ' + max.toFixed(2) + ' in/hr</text>' +
+    '<text x="' + (W - 6) + '" y="12" font-size="11" fill="#fff" text-anchor="end">Total ' + total.toFixed(2) + ' in</text>';
+}
+
+function drawGraph(eid){
+  if (eid === RAIN) return drawRain(eid);
+  var svg = document.querySelector('svg[data-graph="'+eid+'"]');
+  var raw = HIST[eid];
+  var pts = eid === WIND && raw.length > 1 ? smooth(raw, 31) : raw;
+  if (eid === WIND && pts.length > 1) pts[pts.length - 1] = raw[raw.length - 1];
+  if (!svg || pts.length < 2) return;
+  var now = Date.now(), tMin = now - (HOURS[eid] || 12) * 3600 * 1000;
+  var W = svg.clientWidth || 220, H = 77, PAD = 14;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var vmin = Math.min.apply(null, pts.map(function(p){ return p.v; }));
+  var peaks = eid === WIND ? peakBuckets(tMin, now) : [];
+  var gustMax = peaks.length ? Math.max.apply(null, peaks.map(function(b){ return b.v; })) : null;
+  var vmax = Math.max.apply(null, pts.map(function(p){ return p.v; }).concat(gustMax != null ? [gustMax] : []));
+  if (eid === WIND) vmin = Math.min(0, vmin);
+  if (vmax - vmin < 1) { vmax += 1; vmin -= 1; }
+  function X(p){ return (p.t - tMin) / (now - tMin) * W; }
+  function Y(p){
+    if (eid === WIND) {
+      var z = H * 0.9, top = PAD;
+      return z - Math.max(0, p.v) / (vmax || 1) * (z - top);
+    }
+    return PAD + (H - 2 * PAD) * (1 - (p.v - vmin) / (vmax - vmin));
+  }
+  var line = pts.map(function(p){ return X(p).toFixed(1) + "," + Y(p).toFixed(1); }).join(" ");
+  var hi = pts.reduce(function(a, b){ return b.v > a.v ? b : a; });
+  var lo = pts.reduce(function(a, b){ return b.v < a.v ? b : a; });
+  function mark(p, label, above){
+    var x = X(p), y = Y(p), anchor = x > W - 40 ? "end" : "start";
+    var tx = anchor === "end" ? x - 6 : x + 6;
+    var ty = above ? Math.max(11, y - 4) : Math.min(H - 2, y + 12);
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="' + (above ? "#ef5350" : "#42a5f5") + '"/>' +
+      '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" fill="#fff">' + label + '</text>';
+  }
+  var marks = "";
+  if (svg.hasAttribute("data-marks")) {
+    var fmt = function(t){ return new Date(t).toLocaleString("en-US", {weekday:"short", hour:"numeric"}); };
+    var mid = tMin + (now - tMin) / 2, ty = H - 3;
+    marks = '<text x="2" y="' + ty + '" font-size="10" fill="#ddd">' + fmt(tMin) + '</text>' +
+      '<text x="' + (W / 2) + '" y="' + ty + '" font-size="10" fill="#ddd" text-anchor="middle">' + fmt(mid) + '</text>' +
+      '<text x="' + (W - 2) + '" y="' + ty + '" font-size="10" fill="#ddd" text-anchor="end">Now</text>';
+  }
+  var gustLine = "";
+  if (peaks.length) {
+    var pd = peaks.map(function(b){
+      var y = Y({t: now, v: b.v}).toFixed(1);
+      return "M" + X({t: b.a}).toFixed(1) + " " + y + " H" + X({t: b.b}).toFixed(1);
+    }).join(" ");
+    gustLine = '<path d="' + pd + '" fill="none" stroke="#ff5252" stroke-width="1.5" stroke-dasharray="3 3"/>' +
+      '<text x="' + (W - 4) + '" y="' + (Y({t: now, v: gustMax}) - 3).toFixed(1) + '" font-size="10" fill="#ff8a80" text-anchor="end">Peak ' + gustMax.toFixed(0) + '</text>';
+  }
+  var zeroY = H * 0.9;
+  var zeroLine = eid === WIND ? '<line x1="0" y1="' + zeroY.toFixed(1) + '" x2="' + W + '" y2="' + zeroY.toFixed(1) + '" stroke="#4caf50" stroke-width="1"/>' : "";
+  svg.innerHTML = zeroLine + '<polyline fill="none" stroke="#2196f3" stroke-width="2" points="' + line + '"/>' +
+    gustLine + mark(hi, "H " + hi.v.toFixed(1), true) + mark(lo, "L " + lo.v.toFixed(1), false) + marks;
+}
+
+function addPoint(eid, state){
+  var v = parseFloat(state);
+  if (!HIST[eid] || isNaN(v)) return;
+  HIST[eid].push({t: Date.now(), v: v});
+  drawGraph(eid);
+}
+
+setInterval(loadHistory, 300000);
+setInterval(function(){ loadForecast(); }, 1800000);
+
+var FAN = "fan.workshop_ceiling_fan";
+var WALLBOX = "number.workshop_wallbox_maximum_charging_current";
+
+function renderFan(e){
+  var box = document.querySelector('[data-fan="'+e.entity_id+'"]');
+  if (!box) return;
+  setIcon(box);
+  var dir = (e.attributes && e.attributes.direction) || "";
+  box.querySelectorAll(".dirrow .spos").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-dir") === dir);
+  });
+  var pct = (e.attributes && e.attributes.percentage) || 0;
+  box.querySelector(".fanval").textContent = e.state === "on" ? pct + "%" : "Off";
+  box.classList.toggle("fan-on", e.state === "on");
+}
+
+function renderWallbox(e){
+  document.querySelectorAll(".amp[data-amp]").forEach(function(b){
+    b.classList.toggle("active", Number(b.getAttribute("data-amp")) === Number(e.state));
+  });
+}
+
+function fanAct(entity, act){
+  var s = states[entity];
+  var p = (s && s.state === "on" && s.attributes) ? (s.attributes.percentage || 0) : 0;
+  if (act === "off" || (act === "down" && p - 25 <= 0)) {
+    send({type:"call_service", domain:"fan", service:"turn_off", target:{entity_id:entity}});
+  } else {
+    var np = Math.min(100, p + (act === "up" ? 25 : -25));
+    send({type:"call_service", domain:"fan", service:"set_percentage", target:{entity_id:entity}, service_data:{percentage:np}});
+  }
+}
+
+document.querySelectorAll(".dirrow .spos").forEach(function(b){
+  b.onclick = function(){
+    var entity = b.closest("[data-fan]").getAttribute("data-fan");
+    send({type:"call_service", domain:"fan", service:"set_direction", target:{entity_id:entity}, service_data:{direction:b.getAttribute("data-dir")}});
+  };
+});
+
+document.querySelectorAll(".fanrow .spos").forEach(function(b){
+  b.onclick = function(){ fanAct(b.closest("[data-fan]").getAttribute("data-fan"), b.getAttribute("data-act")); };
+});
+
+document.querySelectorAll(".amp[data-amp]").forEach(function(b){
+  b.onclick = function(){
+    send({type:"call_service", domain:"number", service:"set_value", target:{entity_id:WALLBOX}, service_data:{value:Number(b.getAttribute("data-amp"))}});
+  };
+});
+
+function renderLight(e){
+  document.querySelectorAll('[data-light="'+e.entity_id+'"]').forEach(function(box){
+    box.classList.toggle("light-on", e.state === "on");
+  });
+  var pct = e.state === "on" ? Math.round(((e.attributes || {}).brightness || 0) / 255 * 100) : 0;
+  var best = [0, 25, 50, 100].reduce(function(a, b){ return Math.abs(b - pct) < Math.abs(a - pct) ? b : a; });
+  document.querySelectorAll('[data-light="'+e.entity_id+'"] [data-light-pct]').forEach(function(b){
+    b.classList.toggle("active", Number(b.getAttribute("data-light-pct")) === best);
+  });
+}
+
+document.querySelectorAll("[data-light-pct]").forEach(function(b){
+  b.onclick = function(){
+    var e = b.closest("[data-light]").getAttribute("data-light");
+    var pct = Number(b.getAttribute("data-light-pct"));
+    if (pct === 0) send({type:"call_service", domain:"light", service:"turn_off", target:{entity_id:e}});
+    else send({type:"call_service", domain:"light", service:"turn_on", target:{entity_id:e}, service_data:{brightness_pct:pct}});
+  };
+});
+
+var GAUGE_SEGS = [[0, 15, "#f79a29"], [15, 25, "#41b552"], [25, 50, "#25952d"], [50, 60, "#41b552"], [60, 100, "#f79a29"]];
+
+function gaugePt(v, r){
+  var t = Math.PI - Math.max(0, Math.min(100, v)) / 100 * Math.PI;
+  return [60 + r * Math.cos(t), 60 - r * Math.sin(t)];
+}
+
+function drawTank(eid){
+  var svg = document.querySelector('svg[data-tank="'+eid+'"]');
+  if (!svg) return;
+  var s = states[eid];
+  var v = s ? parseFloat(s.state) : NaN;
+  var unit = (s && s.attributes && s.attributes.unit_of_measurement) || "";
+  var MAX = 40, MIN_LINE = 5, W = 220, top = 20, bottom = 190, bx = 70, bw = 80;
+  var yOf = function(x){ return bottom - Math.max(0, Math.min(MAX, x)) / MAX * (bottom - top); };
+  var fillY = isNaN(v) ? bottom : yOf(v);
+  var html = '<rect x="' + bx + '" y="' + top + '" width="' + bw + '" height="' + (bottom - top) +
+    '" rx="8" fill="rgba(0,0,0,.4)" stroke="#ccc" stroke-width="1.5"/>' +
+    '<rect x="' + bx + '" y="' + fillY.toFixed(1) + '" width="' + bw + '" height="' + (bottom - fillY).toFixed(1) +
+    '" rx="8" fill="#2196f3"/>' +
+    '<line x1="0" y1="' + yOf(MIN_LINE).toFixed(1) + '" x2="' + W + '" y2="' + yOf(MIN_LINE).toFixed(1) + '" stroke="#f44336" stroke-width="1"/>' +
+    '<text x="6" y="' + (top + 8) + '" font-size="22" fill="#ccc">' + MAX + ' ' + unit + '</text>' +
+    '<text x="6" y="' + (bottom + 4) + '" font-size="22" fill="#ccc">0</text>' +
+    '<text x="6" y="' + (yOf(MIN_LINE) - 6).toFixed(1) + '" font-size="22" fill="#f44336">' + MIN_LINE + ' ' + unit + '</text>' +
+    '<text x="' + (W - 6) + '" y="' + (bottom + 36) + '" font-size="26" fill="#fff" text-anchor="end">' +
+    (isNaN(v) ? "--" : v.toFixed(1) + " " + unit) + '</text>';
+  svg.innerHTML = html;
+}
+
+function drawGauge(eid){
+  var svg = document.querySelector('svg[data-gauge="'+eid+'"]');
+  if (!svg) return;
+  var s = states[eid];
+  var v = s ? parseFloat(s.state) : NaN;
+  var unit = (s && s.attributes && s.attributes.unit_of_measurement) || "";
+  var html = "";
+  GAUGE_SEGS.forEach(function(seg){
+    var a = gaugePt(seg[0], 50), b = gaugePt(seg[1], 50);
+    html += '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' A50 50 0 0 1 ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) +
+      '" fill="none" stroke="' + seg[2] + '" stroke-width="10"/>';
+  });
+  if (!isNaN(v)) {
+    var p = gaugePt(v, 40);
+    html += '<line x1="60" y1="60" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>';
+  }
+  html += '<circle cx="60" cy="60" r="4" fill="#fff"/>';
+  html += '<text x="60" y="78" text-anchor="middle" font-size="13" fill="#eee">' + (isNaN(v) ? "--" : v.toFixed(1) + unit) + '</text>';
+  svg.innerHTML = html;
+}
+
+var FORECAST = "weather.340_davenport_rd";
+var fcId = null;
+
+function renderWeather(e){
+  var el = document.querySelector('[data-weather="current"]');
+  if (!el) return;
+  var t = (e.attributes || {}).temperature;
+  el.textContent = e.state + (t != null ? " " + t + "°" : "");
+}
+
+var fcHourId = null;
+var ICONS = {sunny:"☀️", "clear-night":"🌙", cloudy:"☁️", partlycloudy:"⛅", "partly-cloudy":"⛅", rainy:"🌧️",
+  pouring:"🌧️", snowy:"❄️", "snowy-rainy":"🌨️", lightning:"⛈️", "lightning-rainy":"⛈️", fog:"🌫️", windy:"💨", hail:"🌨️"};
+
+function icon(c){ return ICONS[c] || "☁️"; }
+
+function loadForecast(){
+  if (!ws || ws.readyState !== 1) return;
+  fcId = id;
+  send({type:"call_service", domain:"weather", service:"get_forecasts", target:{entity_id:FORECAST},
+        service_data:{type:"daily"}, return_response:true});
+  fcHourId = id;
+  send({type:"call_service", domain:"weather", service:"get_forecasts", target:{entity_id:FORECAST},
+        service_data:{type:"hourly"}, return_response:true});
+}
+
+function drawHourly(list){
+  var box = document.getElementById("hourly");
+  if (!box) return;
+  box.innerHTML = "";
+  list.slice(0, 7).forEach(function(f){
+    var h = new Date(f.datetime).toLocaleString("en-US", {hour:"numeric"});
+    var div = document.createElement("div");
+    div.className = "hr";
+    div.innerHTML = "<span>" + h + "</span><span class=\"ico\">" + icon(f.condition) + "</span><span>" +
+      (f.temperature != null ? Math.round(f.temperature) + "°" : "--") + "</span>";
+    box.appendChild(div);
+  });
+}
+
+function drawDaily(list){
+  var box = document.getElementById("daily");
+  if (!box) return;
+  var rows = list.slice(0, 5);
+  var lo = Math.min.apply(null, rows.map(function(f){ return f.templow != null ? f.templow : f.temperature; }));
+  var hi = Math.max.apply(null, rows.map(function(f){ return f.temperature; }));
+  if (hi - lo < 1) hi = lo + 1;
+  box.innerHTML = "";
+  rows.forEach(function(f, i){
+    var l = f.templow != null ? f.templow : f.temperature, h = f.temperature;
+    var left = (l - lo) / (hi - lo) * 100, w = (h - l) / (hi - lo) * 100;
+    var name = i === 0 ? "Today" : new Date(f.datetime).toLocaleString("en-US", {weekday:"short"});
+    var div = document.createElement("div");
+    div.className = "drow";
+    div.innerHTML = "<span class=\"dname\">" + name + "</span><span class=\"ico\">" + icon(f.condition) +
+      "</span><span class=\"dlo\">" + Math.round(l) + "°</span><div class=\"dbar\"><div class=\"dfill\" style=\"left:" +
+      left.toFixed(1) + "%;width:" + w.toFixed(1) + "%\"></div></div><span class=\"dhi\">" + Math.round(h) + "°</span>";
+    box.appendChild(div);
+  });
+}
+
+function closestAttr(el, names){
+  for (var i = 0; i < names.length; i++) {
+    var n = el.closest("[" + names[i] + "]");
+    if (n) return n.getAttribute(names[i]);
+  }
+  return null;
+}
+
+document.addEventListener("click", function(ev){
+  var b = ev.target.closest && ev.target.closest(".tile,.spos,.step,.mode,.amp");
+  if (!b || b.getAttribute("data-locked") === "1") return;
+  var ent = b.getAttribute("data-entity") || b.getAttribute("data-climate") ||
+    closestAttr(b, ["data-entity", "data-fan", "data-light", "data-wallbox", "data-modes"]);
+  if (!ent) return;
+  clearBusy(ent);
+  b.classList.add("busy");
+  b.setAttribute("data-busy", ent);
+  setTimeout(function(){
+    if (b.getAttribute("data-busy") === ent) { b.classList.remove("busy"); b.removeAttribute("data-busy"); }
+  }, 10000);
+}, true);
+
+var CAM_DELAY = 15000;
+
+function loadCam(img){
+  var again = function(ms){ img._t = setTimeout(function(){ loadCam(img); }, ms); };
+  if (img.offsetParent === null) return again(CAM_DELAY);
+  var c = states[img.getAttribute("data-cam")];
+  if (!c || !c.attributes || !c.attributes.entity_picture) return again(2000);
+  img.onload = function(){ again(CAM_DELAY); };
+  img.onerror = function(){ again(CAM_DELAY); };
+  img.src = HTTP + c.attributes.entity_picture + "&t=" + Date.now();
+}
+
+function startCams(){
+  document.querySelectorAll("img[data-cam]").forEach(function(img, i){
+    img._t = setTimeout(function(){ loadCam(img); }, i * 1000);
+  });
+}
+
+function kickCams(){
+  document.querySelectorAll("#cams img[data-cam]").forEach(function(img, i){
+    clearTimeout(img._t);
+    img._t = setTimeout(function(){ loadCam(img); }, i * 500);
+  });
+}
+
+function clearBusy(entity){
+  document.querySelectorAll('.busy[data-busy="'+entity+'"]').forEach(function(el){
+    el.classList.remove("busy");
+    el.removeAttribute("data-busy");
+  });
+}
+
+function render(e){
+  states[e.entity_id] = e;
+  clearBusy(e.entity_id);
+  var d = e.entity_id.split(".")[0];
+  if (e.entity_id === DIR) renderCompass(e);
+  if (d === "climate") { renderClimate(e); return; }
+  if (d === "sensor") { renderSensor(e); if (HIST[e.entity_id]) addPoint(e.entity_id, e.state); drawGauge(e.entity_id); drawTank(e.entity_id); return; }
+  if (d === "fan") renderFan(e);
+  if (d === "light") renderLight(e);
+  if (e.entity_id === "weather.kgabrase66") renderWeather(e);
+  if (e.entity_id === WALLBOX) { renderWallbox(e); return; }
+  if (d === "camera") { return; }
+  if (d === "cover" && document.querySelector('.shade[data-entity="'+e.entity_id+'"]')) { renderShade(e); return; }
+  document.querySelectorAll('button.tile[data-entity="'+e.entity_id+'"]').forEach(function(b){
+    b.className = "tile " + classFor(e);
+    setIcon(b);
+  });
+}
+
+function updateClock(){
+  var now = new Date();
+  var h = now.getHours(), m = now.getMinutes();
+  var ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12; if (h === 0) h = 12;
+  document.getElementById("clock").textContent = h + ":" + (m < 10 ? "0" : "") + m + " " + ampm;
+  var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  document.getElementById("date").textContent = days[now.getDay()] + ", " + months[now.getMonth()] + " " + now.getDate();
+}
+
+function show(pageId){
+  document.body.classList.toggle("cams-full", pageId === "p5");
+  document.body.classList.toggle("bg-trees", pageId === "p6");
+  document.body.classList.toggle("bg-garden", pageId === "p3");
+  document.body.classList.toggle("bg-workshop", pageId === "p4");
+  document.body.classList.toggle("bg-navy", pageId === "p1" || pageId === "p2");
+  document.body.classList.toggle("bg-cams", pageId === "p5");
+  if (pageId === "p5") kickCams();
+  document.querySelectorAll(".page").forEach(function(p){
+    p.classList.toggle("active", p.id === pageId);
+  });
+  document.querySelectorAll(".chip").forEach(function(n){
+    n.classList.toggle("active", n.getAttribute("data-page") === pageId);
+  });
+}
+
+function toggleEntity(e){
+  send({type:"call_service", domain:e.split(".")[0], service:"toggle", target:{entity_id:e}});
+}
+
+function askConfirm(e, label){
+  pending = e;
+  var verb = e.indexOf("lock.") === 0 ? "unlock" : "open";
+  document.getElementById("qtext").textContent = "Do you want to " + verb + " the " + label + "?";
+  document.getElementById("confirm").classList.add("open");
+}
+
+function closeConfirm(){
+  pending = null;
+  document.getElementById("confirm").classList.remove("open");
+}
+
+function connect(){
+  ws = new WebSocket(HA);
+  ws.onmessage = function(ev){
+    var m = JSON.parse(ev.data);
+    if (m.type === "auth_required") ws.send(JSON.stringify({type:"auth", access_token:TOKEN}));
+    else if (m.type === "auth_ok") {
+      send({type:"get_states"});
+      send({type:"subscribe_events", event_type:"state_changed"});
+      loadHistory();
+      loadForecast();
+    }
+    else if (m.type === "result" && m.id === fcId) {
+      var resp = m.success && m.result && m.result.response && m.result.response[FORECAST];
+      if (resp && resp.forecast) drawDaily(resp.forecast);
+    }
+    else if (m.type === "result" && m.id === fcHourId) {
+      var hresp = m.success && m.result && m.result.response && m.result.response[FORECAST];
+      if (hresp && hresp.forecast) drawHourly(hresp.forecast);
+    }
+    else if (m.type === "result" && histIds[m.id]) {
+      var eid = histIds[m.id];
+      delete histIds[m.id];
+      if (m.success && m.result && m.result[eid]) {
+        HIST[eid] = m.result[eid].map(function(s){
+          var t = s.lu ? s.lu * 1000 : Date.parse(s.last_changed || s.last_updated);
+          return {t: t, v: parseFloat(s.s)};
+        }).filter(function(p){ return !isNaN(p.t) && !isNaN(p.v); });
+        drawGraph(eid);
+      }
+    }
+    else if (m.type === "result" && m.result && m.result.length) m.result.forEach(render);
+    else if (m.type === "event") render(m.event.data.new_state);
+  };
+  ws.onclose = function(){ setTimeout(connect, 3000); };
+}
+
+document.querySelectorAll(".tstat[data-card]").forEach(function(c){
+  var box = document.createElement("div");
+  box.className = "modes";
+  box.setAttribute("data-modes", c.getAttribute("data-card"));
+  c.querySelector(".trow").appendChild(box);
+});
+
+document.querySelectorAll(".chip").forEach(function(n){
+  n.onclick = function(){ show(n.getAttribute("data-page")); };
+});
+
+document.getElementById("camhit").onclick = function(){
+  var c = states[CAM];
+  if (!c || !c.attributes || !c.attributes.entity_picture) return;
+  document.getElementById("liveimg").src = HTTP + c.attributes.entity_picture.replace("/camera_proxy/", "/camera_proxy_stream/") + "&t=" + Date.now();
+  document.getElementById("live").classList.add("open");
+  liveStart();
+};
+function closeLive(){
+  clearTimeout(liveT);
+  document.getElementById("liveimg").src = "";
+  document.getElementById("live").classList.remove("open");
+}
+var liveT = null;
+function liveStart(){
+  clearTimeout(liveT);
+  liveT = setTimeout(closeLive, 180000);
+}
+document.getElementById("live").onclick = closeLive;
+
+document.querySelectorAll("button.tile[data-entity]").forEach(function(b){
+  b.onclick = function(){
+    var e = b.getAttribute("data-entity");
+    var d = e.split(".")[0];
+    if (d === "binary_sensor") return;
+    if (b.getAttribute("data-locked") === "1") return;
+    var st = states[e] ? states[e].state : "";
+    if ((d === "lock" || d === "cover") && st !== "unlocked" && st !== "open") {
+      askConfirm(e, b.textContent.trim());
+    } else {
+      toggleEntity(e);
+    }
+  };
+});
+
+document.querySelectorAll(".spos[data-shade]").forEach(function(b){
+  b.onclick = function(){
+    var entity = b.closest(".shade").getAttribute("data-entity");
+    send({type:"call_service", domain:"cover", service:"set_cover_position",
+          target:{entity_id:entity}, service_data:{position:Number(b.getAttribute("data-shade"))}});
+  };
+});
+
+document.querySelectorAll(".step").forEach(function(b){
+  b.onclick = function(){
+    var e = b.getAttribute("data-climate");
+    var a = (states[e] && states[e].attributes) || {};
+    var cur = a.temperature;
+    if (cur == null) return;
+    var min = a.min_temp != null ? a.min_temp : 45;
+    var max = a.max_temp != null ? a.max_temp : 95;
+    var t = Math.min(max, Math.max(min, cur + parseFloat(b.getAttribute("data-delta"))));
+    send({type:"call_service", domain:"climate", service:"set_temperature",
+          target:{entity_id:e}, service_data:{temperature:t}});
+  };
+});
+
+document.getElementById("yes").onclick = function(){
+  if (pending) {
+    var d = pending.split(".")[0];
+    if (d === "lock") send({type:"call_service", domain:"lock", service:"unlock", target:{entity_id:pending}});
+    else send({type:"call_service", domain:"cover", service:"open_cover", target:{entity_id:pending}});
+  }
+  closeConfirm();
+};
+document.getElementById("no").onclick = closeConfirm;
+document.getElementById("confirm").onclick = function(ev){
+  if (ev.target === this) closeConfirm();
+};
+
+updateClock();
+setInterval(updateClock, 30000);
+var ICON = {
+  "lock.garage_entry_door_deadbolt": "LOCK", "lock.master_bedroom_deadbolt": "LOCK", "lock.workshop_entry_door": "LOCK",
+  "cover.main_house_drivers_left": "GARAGE", "cover.main_house_drivers_right": "mdi-garage-variant",
+  "cover.konnected_68ee60_garage_door": "GARAGE", "cover.konnected_6926e8_garage_door": "GARAGE",
+  "light.exterior_driveway_floodlight": "mdi-light-flood-down",
+  "light.outside_front_porch_ceiling_lights": "mdi-light-recessed",
+  "light.kitchen_ceiling_lights": "mdi-light-recessed",
+  "light.exterior_back_porch_lights": "mdi-coach-lamp-variant",
+  "light.front_door_entry_light": "mdi-ceiling-light-multiple",
+  "light.kitchen_island_pendants": "mdi-chandelier",
+  "light.geust_room_ceiling_fan_light": "mdi-ceiling-fan-light",
+  "light.roo_lamp_2": "BULB", "light.dining_room_main_lights": "BULB", "light.guest_bathroom_vanity_lights": "BULB",
+  "light.office_lights": "BULB", "light.office_office_closet_light": "BULB", "light.office_bathroom_vanity_lights": "BULB",
+  "light.rec_room_lights": "BULB", "light.rec_room_curtain_light": "BULB", "light.radio_room_lights": "BULB",
+  "switch.kitchen_under_cabinet": "BULB", "switch.workshop_inside_lights": "BULB",
+  "switch.dining_area_floor_lamp": "mdi-floor-lamp",
+  "fan.guest_room_ceiling_fan": "mdi-ceiling-fan", "fan.ceiling_fan": "mdi-ceiling-fan",
+  "fan.rec_room_ceiling_fan": "mdi-ceiling-fan", "fan.workshop_ceiling_fan": "mdi-ceiling-fan",
+  "fan.radio_room_ceiling_fan": "mdi-ceiling-fan", "fan.guest_bathroom_exhaust_fan": "mdi-fan",
+  "switch.office_bathroom_exhaust_fan": "mdi-fan", "switch.outdoor_smart_plug": "mdi-heat-wave",
+  "switch.fireplace_switch": "mdi-campfire",
+  "light.garage_main_lights": "BULB", "switch.seedlight_lights_switch_1": "mdi-heat-wave", "switch.seedlight_lights_switch_4": "BULB",
+  "cover.garage_shades": "SHADE", "switch.landscape_lights": "mdi-outdoor-lamp",
+  "light.outside_front_door_pendant_light": "mdi-ceiling-light", "switch.outside_christmas_lights": "mdi-string-lights",
+  "valve.front_hose_water_valve": "mdi-faucet", "fan.exterior_back_porch_ceiling_fan": "mdi-ceiling-fan",
+  "light.exterior_back_porch_floodlight": "mdi-light-flood-down",
+  "light.exterior_back_porch_ceiling_fan_light": "mdi-ceiling-fan-light",
+  "fan.living_room_ceiling_fan": "mdi-ceiling-fan"
+};
+
+function setIcon(btn){
+  var eid = btn.getAttribute("data-entity") || btn.getAttribute("data-fan");
+  var k = ICON[eid];
+  if (!k && btn.classList.contains("shade") && eid.indexOf("cover.") === 0) k = "SHADE";
+  if (!k) return;
+  var st = states[eid] ? states[eid].state : "";
+  var cls = k === "LOCK" ? (st === "unlocked" ? "mdi-lock-open-variant" : "mdi-lock") :
+            k === "GARAGE" ? (st === "open" ? "mdi-garage-open" : "mdi-garage") :
+            k === "SHADE" ? (st === "open" ? "mdi-blinds-open" : "mdi-blinds") :
+            k === "BULB" ? (st === "on" ? "mdi-lightbulb" : "mdi-lightbulb-outline") : k;
+  var i = btn.querySelector("i");
+  if (!i) { i = document.createElement("i"); btn.insertBefore(i, btn.firstChild); }
+  i.className = "mdi " + cls;
+}
+document.querySelectorAll(".tile[data-entity], .shade[data-entity], .shade[data-fan]").forEach(setIcon);
+
+function updateFireplace(){
+  var b = document.querySelector('button.tile[data-entity="switch.fireplace_switch"]');
+  if (!b) return;
+  var c = states["climate.downstairs_thermostat"];
+  var ok = !!c && c.state === "heat";
+  b.setAttribute("data-locked", ok ? "0" : "1");
+  b.style.color = ok ? "" : "#777";
+  b.style.textDecoration = ok ? "" : "line-through";
+  var i = b.querySelector("i");
+  if (i) i.style.color = ok ? "" : "#777";
+}
+updateFireplace();
+
+function homePage(){
+  var h = location.hash.slice(1) || window.HOME_PAGE || "p1";
+  var el = document.getElementById(h);
+  return el && el.classList.contains("page") ? h : "p1";
+}
+(function(){
+  var h = location.hash.slice(1) || window.HOME_PAGE || "p1";
+  var el = document.getElementById(h);
+  show(el && el.classList.contains("page") ? h : "p1");
+})();
+
+// Return to the home page after 60 seconds without touch input
+var IDLE_MS = 180000, idleT;
+function resetIdle(){
+  clearTimeout(idleT);
+  idleT = setTimeout(function(){ show(homePage()); }, IDLE_MS);
+}
+["touchstart", "mousedown", "keydown"].forEach(function(ev){
+  document.addEventListener(ev, resetIdle, true);
+});
+resetIdle();
+startCams();
+
+connect();
+</script>
+</body></html>
